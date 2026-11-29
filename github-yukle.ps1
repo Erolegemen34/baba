@@ -40,8 +40,8 @@ try { Gh POST "/repos/$me/$Repo/pages" @{ build_type = 'workflow' } | Out-Null; 
 catch { if ((Code $_) -eq 409) { Gh PUT "/repos/$me/$Repo/pages" @{ build_type = 'workflow' } | Out-Null } else { Write-Warning "Pages ayarı: $($_.Exception.Message)" } }
 
 # 3) dosyaları tek seferde gönder
-$skip = '\\(\.env|\.claude|_site|\.git)(\\|$)'
-if ($exists -and -not $VeriDahil) { $skip = '\\(\.env|\.claude|_site|\.git|veri)(\\|$)' }
+$skip = '\\(\.env|\.claude|_site|\.git|yeni)(\\|$)'
+if ($exists -and -not $VeriDahil) { $skip = '\\(\.env|\.claude|_site|\.git|yeni|veri)(\\|$)' }
 $files = @(Get-ChildItem $root -Recurse -File -Force | Where-Object { $_.FullName.Substring($root.Length) -notmatch $skip -and $_.Name -notin '.env', 'CLAUDE.md' })
 $ref = Gh GET "/repos/$me/$Repo/git/ref/heads/main" $null
 $baseCommit = Gh GET "/repos/$me/$Repo/git/commits/$($ref.object.sha)" $null

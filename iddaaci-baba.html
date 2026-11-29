@@ -1893,7 +1893,8 @@ function refreshReal(){
   refAt=Date.now();refBusy=true;
   return fetch('veri.json',{cache:'no-store'}).then(function(r){noteClock(r);return r.ok?r.json():null}).then(function(j){
     if(!j||!j.fixtures||!j.fixtures.length||(REAL&&!(parseAt(j.at)>REAL.at)))return false;
-    if(!REAL){location.reload();return true}
+    // ilk yükleme sürerken gelen olayda yeniden yükleme yapma; sadece "veri yüklenemedi" ekranındayken yap
+    if(!REAL){if(document.body.classList.contains('nodata'))location.reload();return false}
     applyReal(j);HISTORY=null;COUPONS={};
     realChrome();renderDates();renderLists();renderLeagues();if(!inList())renderList();renderTicker();renderPopular();renderUpcoming();renderCoupon();renderKarne();renderGK();tick(false);refreshDrawer();
     if(document.body.getAttribute('data-view')==='lig'&&!inDostum())renderDostum();

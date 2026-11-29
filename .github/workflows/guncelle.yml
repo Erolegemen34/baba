@@ -1,0 +1,88 @@
+# İddaacı Baba - bilgisayar kapalıyken de veriyi güncelleyen ücretsiz GitHub işi.
+# Saatler UTC'dir (Türkiye = UTC+3).
+#  - Sabah tam güncelleme: 07:00 UTC = 10:00 TR (puan durumu + bülten + sakatlar, ~20 istek)
+#  - Hafif güncelleme: 09:00-23:59 UTC (12:00-02:59 TR) arası 15 dakikada bir; sadece canlı
+#    ya da 15 dk içinde başlayacak maç varsa istek harcar (her seferinde 1-2 istek).
+name: guncelle
+
+on:
+  schedule:
+    - cron: '0 7 * * *'
+    - cron: '7,22,37,52 9-23 * * *'
+  push:
+    branches: [main]
+    paths: ['iddaaci-baba.html', 'site-hazirla.ps1', '.github/workflows/guncelle.yml', 'pwa/**']
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: 'tam ya da hafif'
+        required: false
+        default: 'tam'
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: guncelle
+  cancel-in-progress: false
+
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.yayin.outputs.page_url }}
+    env:
+      TZ: Europe/Istanbul
+      API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tam güncelleme (sabah ya da elle)
+        if: github.event.schedule == '0 7 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mod != 'hafif')
+        shell: pwsh
+        run: |
+          ./tablolar-cek.ps1
+          ./veri-cek.ps1 -DetayLimit 6
+
+      - name: Hafif güncelleme
+        if: github.event.schedule == '7,22,37,52 9-23 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mod == 'hafif')
+        shell: pwsh
+        run: ./veri-cek.ps1 -Hafif
+
+      - name: Veriyi kaydet
+        id: kayit
+        run: |
+          git config user.name "veri-botu"
+          git config user.email "veri-botu@users.noreply.github.com"
+          git add veri
+          if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
+          git commit -m "Veri güncellendi $(date '+%d.%m %H:%M')"
+          # bu sırada depoya başka bir değişiklik geldiyse (ör. sayfa güncellemesi) önce onu al
+          git pull --rebase -q origin main || { git rebase --abort; git pull --no-rebase -X ours -q origin main; }
+          git push
+          echo "degisti=1" >> "$GITHUB_OUTPUT"
+
+      - name: Siteyi hazırla
+        if: steps.kayit.outputs.degisti == '1' || github.event_name != 'schedule'
+        shell: pwsh
+        run: ./site-hazirla.ps1
+
+      - if: steps.kayit.outputs.degisti == '1' || github.event_name != 'schedule'
+        uses: actions/configure-pages@v5
+      - if: steps.kayit.outputs.degisti == '1' || github.event_name != 'schedule'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: yayin
+        if: steps.kayit.outputs.degisti == '1' || github.event_name != 'schedule'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      # GitHub bazen "No artifacts named github-pages" der; kısa bekleyip bir kez daha dener.
+      - if: steps.yayin.outcome == 'failure'
+        run: sleep 20
+      - if: steps.yayin.outcome == 'failure'
+        uses: actions/deploy-pages@v4

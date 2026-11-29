@@ -7,7 +7,7 @@ $root = $PSScriptRoot
 $out = Join-Path $root 'veri'
 if (-not (Test-Path $out)) { New-Item -ItemType Directory -Path $out | Out-Null }
 $utf8 = New-Object Text.UTF8Encoding $false
-$headers = @{ 'User-Agent' = 'IddaaciBabaPrototype/0.1 (kisisel proje)' }
+$headers = @{ 'User-Agent' = 'MacTahminPrototip/0.2 (kisisel proje)' }
 
 $now = Get-Date
 $y = if ($now.Month -ge 7) { $now.Year } else { $now.Year - 1 }
@@ -17,6 +17,7 @@ $PAGES = [ordered]@{
   tr = 'Süper Lig'; en = 'Premier League'; es = 'La Liga'; it = 'Serie A'; de = 'Bundesliga'; fr = 'Ligue 1'
   nl = 'Eredivisie'; pt = 'Primeira Liga'; ec = 'EFL Championship'; be = 'Belgian Pro League'; sc = 'Scottish Premiership'
   at = 'Austrian Football Bundesliga'; ch = 'Swiss Super League'; gr = 'Super League Greece'; dk = 'Danish Superliga'
+  tr2 = 'TFF 1. Lig'; e1 = 'EFL League One'; e2 = 'EFL League Two'; es2 = 'Segunda División'; it2 = 'Serie B'; de2 = '2. Bundesliga'; fr2 = 'Ligue 2'
   ucl = 'UEFA Champions League league phase'; uel = 'UEFA Europa League league phase'; uecl = 'UEFA Conference League league phase'
 }
 
@@ -70,6 +71,8 @@ function SectionHtml([string]$page, [string]$pattern) {
   return $p.parse.text.'*'
 }
 
+$eskiF = Join-Path $out 'tablolar.json'
+$eskiT = if (Test-Path $eskiF) { try { [IO.File]::ReadAllText($eskiF, $utf8) | ConvertFrom-Json } catch { $null } } else { $null }
 $result = [ordered]@{}
 foreach ($code in $PAGES.Keys) {
   $page = "$season " + $PAGES[$code]
@@ -101,6 +104,8 @@ foreach ($code in $PAGES.Keys) {
     }
   } catch { Write-Warning "$page -> $($_.Exception.Message)" }
   Write-Host ("{0,-3} {1}: {2} takım, {3} golcü" -f $code, $page, $entry.rows.Count, $entry.scorers.Count)
+  # alınamayan bölüm eskisini silmesin (aynı sezonsa)
+  if ($eskiT -and $eskiT.season -eq $season -and $eskiT.leagues.$code) { if (-not @($entry.rows).Count) { $entry.rows = @($eskiT.leagues.$code.rows) }; if (-not @($entry.scorers).Count) { $entry.scorers = @($eskiT.leagues.$code.scorers) } }
   $result[$code] = [pscustomobject]$entry
 }
 $obj = [pscustomobject]@{ at = (Get-Date).ToString('s'); season = $season; leagues = [pscustomobject]$result }

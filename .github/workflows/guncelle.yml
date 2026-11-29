@@ -1,8 +1,6 @@
-# İddaacı Baba - bilgisayar kapalıyken de veriyi güncelleyen ücretsiz GitHub işi.
-# Saatler UTC'dir (Türkiye = UTC+3).
-#  - Sabah tam güncelleme: 07:00 UTC = 10:00 TR (puan durumu + bülten + sakatlar, ~20 istek)
-#  - Hafif güncelleme: 09:00-23:59 UTC (12:00-02:59 TR) arası 15 dakikada bir; sadece canlı
-#    ya da 15 dk içinde başlayacak maç varsa istek harcar (her seferinde 1-2 istek).
+# Bilgisayar kapalıyken de veriyi güncelleyen ücretsiz GitHub işi. Saatler UTC'dir (Türkiye = UTC+3).
+#  - Sabah tam güncelleme: 07:00 UTC = 10:00 TR (tablolar, bülten, sakatlar, tahminler, haftanın listesi)
+#  - Hafif güncelleme: 12:00-02:59 TR arası 15 dakikaya ayarlı; GitHub pratikte yaklaşık saatte bir çalıştırır
 name: guncelle
 
 on:
@@ -18,6 +16,10 @@ on:
         description: 'tam ya da hafif'
         required: false
         default: 'tam'
+      detay:
+        description: 'en fazla maç ayrıntısı isteği (-1: otomatik)'
+        required: false
+        default: '-1'
 
 permissions:
   contents: write
@@ -31,13 +33,14 @@ concurrency:
 jobs:
   guncelle:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     environment:
       name: github-pages
       url: ${{ steps.yayin.outputs.page_url }}
     env:
       TZ: Europe/Istanbul
       API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+      DETAY: ${{ inputs.detay || '-1' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -45,13 +48,13 @@ jobs:
         if: github.event.schedule == '0 7 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mod != 'hafif')
         shell: pwsh
         run: |
-          ./tablolar-cek.ps1
-          ./veri-cek.ps1 -DetayLimit 6
+          try { ./tablolar-cek.ps1 } catch { Write-Host "Tablolar alınamadı, eskisi kullanılacak: $($_.Exception.Message)" }
+          ./veri-cek.ps1 -DetayLimit ([int]$env:DETAY)
 
       - name: Hafif güncelleme
         if: github.event.schedule == '7,22,37,52 9-23 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mod == 'hafif')
         shell: pwsh
-        run: ./veri-cek.ps1 -Hafif
+        run: ./veri-cek.ps1 -Hafif -DetayLimit ([int]$env:DETAY)
 
       - name: Veriyi kaydet
         id: kayit

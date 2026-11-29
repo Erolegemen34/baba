@@ -19,12 +19,13 @@ $head = '<!doctype html><html lang="tr"><head><meta charset="utf-8">' +
   '<meta name="apple-mobile-web-app-status-bar-style" content="black">' +
   '<style>[hidden]{display:none!important}body{margin:0}</style></head><body>'
 [IO.File]::WriteAllText((Join-Path $site 'index.html'), $head + $body + '</body></html>', $utf8)
-foreach ($f in 'veri.json', 'tablolar.json') {
+foreach ($f in 'veri.json', 'tablolar.json', 'gecmis.json') {
   $src = Join-Path (Join-Path $root 'veri') $f
   if (Test-Path $src) { Copy-Item $src (Join-Path $site $f) -Force }
 }
 # telefona kurulum (PWA): manifest ve service worker sitenin köküne, ikonlar pwa/ klasörüne
-$pwa = Join-Path $root 'pwa'
+$pwa = Join-Path $root 'pwa'; if (-not (Test-Path $pwa)) { $pwa = Join-Path (Split-Path $root) 'pwa' }
+foreach ($k in 'detay', 'h2h') { $kd = Join-Path (Join-Path $root 'veri') $k; if (Test-Path $kd) { $hd = Join-Path $site $k; if (-not (Test-Path $hd)) { New-Item -ItemType Directory -Path $hd | Out-Null }; Copy-Item (Join-Path $kd '*.json') $hd -Force } }
 if (Test-Path $pwa) {
   $pdst = Join-Path $site 'pwa'
   if (-not (Test-Path $pdst)) { New-Item -ItemType Directory -Path $pdst | Out-Null }

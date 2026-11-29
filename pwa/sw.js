@@ -1,5 +1,5 @@
 // İddaacı Baba service worker: sayfa ve veri önce internetten, internet yoksa son kayıttan gelir.
-var CACHE = 'baba-v1';
+var CACHE = 'baba-v2';
 var SHELL = ['./', 'index.html', 'pwa/icon-192.png', 'manifest.webmanifest'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

@@ -27,8 +27,8 @@ Adres: `https://KULLANICI-ADIN.github.io/baba/`
 
 | Ne zaman | Ne yapılır | API isteği |
 |---|---|---|
-| Her sabah 10:00 | Puan durumu ve gol krallığı (Wikipedia), 3 günlük bülten, sakatlar, ilk 11'ler | ~20 |
-| 12:00-03:00 arası, pratikte yaklaşık saatte bir (15 dakikaya ayarlı, GitHub seyreltiyor) | Sadece canlı ya da 15 dk içinde başlayacak maç varsa skorları yeniler | 0-2 |
+| Her sabah 10:00 (GitHub geciktirebilir) | Puan durumu ve gol krallığı (Wikipedia), 3 günlük bülten, sakatlar, tahminlerin hesaplanıp kilitlenmesi, haftanın listesi | ~6 + maç ayrıntıları |
+| 12:00-03:00 arası, pratikte yaklaşık saatte bir (15 dakikaya ayarlı, GitHub seyreltiyor) | Canlı ya da 15 dk içinde başlayacak maç varsa skorları yeniler, kalan hakla maç ayrıntısı alır | 1-15 |
 
 - Hafif güncelleme kalan isteği günün kalan maç saatlerine yayar: istek azalınca 30-45 dakikada bire seyrekleşir, 92'ye gelince durur ve ertesi gün (03:00) devam eder.
 - API anahtarı GitHub'da şifreli saklanır; depoya ve siteye hiçbir zaman girmez.

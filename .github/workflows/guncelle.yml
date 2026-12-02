@@ -3,10 +3,9 @@
 #  - Hafif güncelleme: 12:00-02:59 TR arası 15 dakikaya ayarlı; GitHub pratikte yaklaşık saatte bir çalıştırır
 name: guncelle
 
+# 2026-12-02: API-Football hesabı GitHub'ın paylaşılan IP'leri yüzünden askıya alındı.
+# Zamanlanmış veri çekme KAPALI; API'ye istek sadece bize ait sabit IP'den atılacak.
 on:
-  schedule:
-    - cron: '0 7 * * *'
-    - cron: '7,22,37,52 9-23 * * *'
   push:
     branches: [main]
     paths: ['iddaaci-baba.html', 'site-hazirla.ps1', '.github/workflows/guncelle.yml', 'pwa/**']
